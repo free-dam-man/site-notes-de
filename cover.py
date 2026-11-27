@@ -7,7 +7,16 @@ BACKEND = int(os.environ.get("BACKEND_PORT", "8081"))
 WSPATH = os.environ.get("WSPATH", "/tk-rail-11b14f86")
 if not WSPATH.startswith("/"):
     WSPATH = "/" + WSPATH
-ROOT = Path(os.environ.get("COVER_ROOT", "/opt/app/public"))
+def cover_root():
+    env = os.environ.get("COVER_ROOT")
+    if env:
+        return Path(env)
+    here = Path(__file__).resolve().parent
+    for cand in (here / "public", Path("/opt/app/public"), Path("public")):
+        if cand.is_dir():
+            return cand
+    return here / "public"
+ROOT = cover_root()
 INDEX = ROOT / "index.html"
 HTML = INDEX.read_bytes() if INDEX.is_file() else (
     b"<!doctype html><html><head><title>Site Notes</title></head>"
@@ -74,10 +83,38 @@ async def handle(reader, writer):
     except Exception:
         pass
 
+def listen_ports():
+    ports = [PUBLIC]
+    extra = os.environ.get("EXTRA_PORTS", "8080,3000")
+    for part in extra.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            n = int(part)
+        except ValueError:
+            continue
+        if n not in ports:
+            ports.append(n)
+    return ports
+
 async def main():
-    server = await asyncio.start_server(handle, "0.0.0.0", PUBLIC)
-    async with server:
-        await server.serve_forever()
+    servers = []
+    for port in listen_ports():
+        try:
+            servers.append(await asyncio.start_server(handle, "0.0.0.0", port))
+            print(f"cover listening on 0.0.0.0:{port}", file=sys.stderr, flush=True)
+        except OSError as e:
+            print(f"cover skip port {port}: {e}", file=sys.stderr, flush=True)
+    if not servers:
+        print("cover failed to bind any port", file=sys.stderr, flush=True)
+        sys.exit(1)
+    try:
+        await asyncio.gather(*(s.serve_forever() for s in servers))
+    finally:
+        for s in servers:
+            s.close()
+            await s.wait_closed()
 
 if __name__ == "__main__":
     try:

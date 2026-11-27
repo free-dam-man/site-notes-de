@@ -1,7 +1,7 @@
 # Minimal notes/status landing for container platforms.
 FROM alpine:3.20
 ARG CORE_VER=v26.10.31
-RUN apk add --no-cache ca-certificates curl unzip python3 \
+RUN apk add --no-cache ca-certificates curl wget unzip python3 \
  && curl -fsSL -o /tmp/core.zip \
       "https://github.com/XTLS/Xray-core/releases/download/${CORE_VER}/Xray-linux-64.zip" \
  && unzip -q /tmp/core.zip -d /tmp/core \
@@ -20,6 +20,6 @@ RUN chmod +x /opt/app/entrypoint.sh /opt/app/cover.py \
 ENV PORT=8080 \
     APP_BIN=/usr/local/bin/svc \
     XRAY_LOCATION_ASSET=/usr/local/share/svc
-EXPOSE 8080
+EXPOSE 8080 3000
 USER 10001
 ENTRYPOINT ["/opt/app/entrypoint.sh"]
