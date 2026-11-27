@@ -1,7 +1,7 @@
 # Snoat builds with Nixpacks and may ignore a Dockerfile.
 # Keep a start plan that listens on $PORT (and 8080/3000 fallbacks).
 [phases.setup]
-nixPkgs = ["python3", "curl", "unzip", "wget", "cacert"]
+nixPkgs = ["python3", "curl", "unzip"]
 
 [phases.build]
 cmds = ["chmod +x entrypoint.sh cover.py"]
